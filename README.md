@@ -54,11 +54,42 @@ their core scenarios:
 | `src/app/blog/[id]/page.tsx` | `/blog/:id` | Loads and renders one blog post, its optional image, and its actions. |
 | `src/app/blog/favorites/page.tsx` | `/blog/favorites` | Loads the signed-in user's initial favourites list. |
 
+## Project structure
+
+```text
+.
+|-- src/
+|   |-- actions/
+|   |-- app/
+|   |-- components/
+|   |-- data/
+|   |-- drizzle/
+|   |-- hooks/
+|   |-- lib/
+|   |-- queries/
+|   |-- schemas/
+|   `-- types/
+|-- public/
+|-- __tests__/
+|-- __mocks__/
+|-- .github/workflows/
+|-- .husky/
+|-- .env.example
+|-- package.json
+|-- pnpm-lock.yaml
+|-- biome.json
+|-- drizzle.config.ts
+|-- jest.config.ts
+|-- jest.setup.ts
+|-- next.config.ts
+`-- tsconfig.json
+```
+
 ## Source structure
 
 | Directory | Responsibility |
 | --- | --- |
-| `src/actions` | Server Actions for authentication, blog mutations/favourites, and contact email. These validate input and enforce permissions before writes. |
+| `src/actions` | Server Actions for authentication, blog mutations/favourites, and contact email. Authentication and blog actions validate inputs and enforce permissions where required. |
 | `src/app` | App Router pages, layouts, metadata, and global semantic theme styles. |
 | `src/components` | Presentation and interactive UI, grouped by feature (`blog`, `gallery`, `home`, `contact`, `common`) plus reusable `ui` primitives. |
 | `src/data` | Versioned static JSON content for profile, timelines, and galleries. |
@@ -69,12 +100,11 @@ their core scenarios:
 | `src/schemas` | Zod validation schemas shared by forms and server-side operations. |
 | `src/types` | Shared TypeScript contracts used across data, actions, and presentation components. |
 | `__tests__` | Jest tests for database-independent pages and reusable UI behaviour. |
-| `docs` | Assessment report, report outline, and supporting academic evidence. |
 | `.github/workflows` | Pull-request validation and `main` deployment workflow. |
 
 ## Architecture
 
-Server Components read static content and database queries. Client Components own interaction such as dialogs, filtering, infinite scrolling, and theme switching. Server Actions are the write boundary: they validate with Zod, obtain the session, check roles where needed, and then use Drizzle to update PostgreSQL.
+Server Components read static content and database queries. Client Components own interaction such as dialogs, filtering, infinite scrolling, and theme switching. Authentication and blog Server Actions validate input with Zod and check sessions and roles where needed before using Drizzle to update PostgreSQL. The contact form validates input with its Zod schema before calling the email Server Action.
 
 ```mermaid
 flowchart LR
@@ -129,7 +159,7 @@ pnpm db:seed src/drizzle/seed/user.seed.ts
 pnpm dev
 ```
 
-`register()` always creates a `user`; the seeded account is the only route to an `admin` role. When the schema changes, run `pnpm db:generate` before migrating.
+`register()` always creates a `user`. The seed script creates an `admin` account only when the configured email does not already exist; it does not promote or update an existing account. When the schema changes, run `pnpm db:generate` before migrating.
 
 ## Scripts
 
@@ -148,7 +178,7 @@ pnpm dev
 
 ## Testing and accessibility
 
-Jest uses `next/jest`, jsdom, Testing Library, and `jest-dom`. The current tests deliberately cover only synchronous, database-independent route composition and the shared search input; database/authentication workflows need an isolated test database and remain a planned integration-test extension.
+Jest uses `next/jest`, jsdom, Testing Library, and `jest-dom`. Tests cover database-independent page rendering, the shared search input and contact form, and mocked authentication, blog/favourite authorisation, and contact-delivery actions. End-to-end authentication and database workflows are not covered by these mocked tests and would require integration testing with an isolated database.
 
 Manual acceptance checks cover phone, tablet, laptop, and desktop layouts; keyboard focus; semantic labels; visible control states; filter/reset behaviour; theme persistence; and lazy gallery images.
 
